@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Game Hub</title>
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(135deg,#1e1e2f,#2c2c54);color:white;text-align:center;}
+canvas{background:black;border-radius:10px;margin:10px auto;display:block;}
+.game-box{background:#2f2f4f;margin:20px auto;padding:20px;border-radius:15px;width:90%;max-width:600px;}
+.card{background:#444;margin:10px;padding:10px;border-radius:10px;text-align:left;}
+.card img{width:100%;border-radius:10px;}
+.btn{background:linear-gradient(45deg,#ff7b00,#ff3c00);color:white;border:none;padding:10px;margin:5px 0;border-radius:10px;cursor:pointer;}
+.flex{display:flex;justify-content:space-between;flex-wrap:wrap;}
+.flex .card{flex:1 1 45%;margin:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 Ultimate Game Hub</h1>
+  <h2>🪙 Coins: <span id="coins">0</span></h2>
+</header>
+
+<div class="game-box">
+  <h2>🎁 Daily Reward</h2>
+  <button class="btn" onclick="claimReward()">Claim</button>
+  <p id="rewardStatus"></p>
+</div>
+
+<div class="game-box">
+  <h2>💎 VIP Membership</h2>
+  <p>Spend coins to unlock VIP perks!</p>
+  <button class="btn" onclick="buyVIP(500)">Buy VIP (500 Coins)</button>
+  <p id="vipStatus">Not VIP</p>
+</div>
+
+<div class="game-box">
+  <h2>🗡️ 3D Story Adventure</h2>
+  <canvas id="threeGame" width="500" height="400"></canvas>
+  <p>Arrow keys to move | Space = melee | F = shoot</p>
+</div>
+
+<div class="game-box">
+  <h2>🐍 Snake</h2>
+  <canvas id="snake" width="300" height="300"></canvas>
+</div>
+
+<div class="game-box">
+  <h2>🏃 Runner</h2>
+  <canvas id="runner" width="300" height="300"></canvas>
+</div>
+
+<button class="btn" onclick="toggleMusic()">🎵 Music</button>
+<audio id="music" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">
+</audio>
+
+<div class="game-box">
+  <h2>🏆 High Score</h2>
+  <p id="highScore">0</p>
+</div>
+
+<div class="game-box">
+  <h2>🔥 Popular Games</h2>
+  <div class="flex">
+    <div class="card">
+      <img src="https://play-lh.googleusercontent.com/Zk5OepXjYECcYtKxY9hnwOBqKcJb2pUpjTFXMiXsd6J0eqIqvLPSYxv9rY1k9xG4sA=s180-rw" alt="Free Fire">
+      <h3>🔥 Free Fire</h3>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.dts.freefireth" target="_blank">Download</a>
+    </div>
+    <div class="card">
+      <img src="https://play-lh.googleusercontent.com/Bg4XuwFaa9ZlXzXGJ5nI7y56rF2_vtTQRGa69my7XrG1z1uZJcOGCq0FvvKjOcV0S6s=s180-rw" alt="BGMI">
+      <h3>🎯 BGMI</h3>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.pubg.imobile" target="_blank">Download</a>
+    </div>
+    <div class="card">
+      <img src="https://play-lh.googleusercontent.com/7qG8ahzvEeX2c4uPQ5Nv4EdXndrxI1hdyIHpH2EjR1POk7QbTfq7YpdCNmK7BBew=s180-rw" alt="Call of Duty">
+      <h3>💥 Call of Duty Mobile</h3>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.activision.callofduty.shooter" target="_blank">Download</a>
+    </div>
+    <div class="card">
+      <img src="https://play-lh.googleusercontent.com/nJZrQyTz9zO4aCDgjGz1e_w0r8Vj3s2vD3JtO1Kz1n9H1z1e4P5rL7bCkfz6x2s=s180-rw" alt="Minecraft">
+      <h3>🧱 Minecraft</h3>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.mojang.minecraftpe" target="_blank">Download</a>
+    </div>
+  </div>
+</div>
+
+<div class="game-box">
+  <h2>🎮 Fun Mode & Mod Packs</h2>
+  <div class="card">
+    <h3>🧱 Minecraft Shaders Pack</h3>
+    <a class="btn" href="https://www.curseforge.com/minecraft/mc-mods" target="_blank">Download Shaders</a>
+  </div>
+  <div class="card">
+    <h3>🔥 Free Fire Fun Modes</h3>
+    <a class="btn" href="https://www.ff.garena.com/" target="_blank">Official Events</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+// ---------------- COINS ----------------
+let coins = parseInt(localStorage.getItem("coins")||0);
+document.getElementById("coins").innerText=coins;
+function updateCoins(c){coins+=c;document.getElementById("coins").innerText=coins;localStorage.setItem("coins",coins);}
+
+// DAILY REWARD
+function claimReward(){
+  let last=localStorage.getItem("last"),today=new Date().toDateString();
+  if(last===today){rewardStatus.innerText="Already claimed!";return;}
+  updateCoins(20);localStorage.setItem("last",today);rewardStatus.innerText="+20 Coins!";
+}
+
+// VIP
+function buyVIP(cost){
+  if(coins>=cost){coins-=cost;localStorage.setItem("coins",coins);localStorage.setItem("vip","true");updateVIP();document.getElementById("coins").innerText=coins;alert("🎉 VIP Activated!");}
+  else alert("❌ Not enough coins!");
+}
+function updateVIP(){document.getElementById("vipStatus").innerText=(localStorage.getItem("vip")==="true")?"✅ VIP Active":"❌ Not VIP";}
+updateVIP();
+
+// MUSIC
+let m=document.getElementById("music"),playing=false;
+function toggleMusic(){if(!playing){m.play();playing=true;}else{m.pause();playing=false;}}
+
+// HIGH SCORE
+let high=localStorage.getItem("high")?parseInt(localStorage.getItem("high")):0;
+highScore.innerText=high;
+function updateScore(s){if(s>high){high=s;localStorage.setItem("high",high);highScore.innerText=high;}}
+
+// ---------------- 3D MINI-GTA GAME ----------------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+const camera = new THREE.PerspectiveCamera(75, 500/400, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('threeGame')});
+renderer.setSize(500,400);
+
+// Player
+let player = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({color:0x0000ff}));
+player.position.y = 0.5;
+scene.add(player);
+
+// Floor
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), new THREE.MeshBasicMaterial({color:0x555555}));
+floor.rotation.x = -Math.PI/2;
+scene.add(floor);
+
+// Game state
+let level = 1;
+
+// Coins & enemies
+let coinsArray=[], enemies=[], boss;
+function spawnCoins(num){coinsArray=[];for(let i=0;i<num;i++){let c=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.05,32), new THREE.MeshBasicMaterial({color:0xffff00}));c.position.set(Math.random()*40-20,0.1,Math.random()*40-20);scene.add(c);coinsArray.push(c);}}
+function spawnEnemies(num){enemies=[];for(let i=0;i<num;i++){let type=Math.random()<0.5?"fast":"strong";let color=type==="fast"?0xff8800:0xff0000;let health=type==="fast"?30:70;let en={mesh:new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({color:color})),health:health,type:type};en.mesh.position.set(Math.random()*40-20,0.5,Math.random()*40-20);scene.add(en.mesh);enemies.push(en);}}
+function spawnBoss(){boss={mesh:new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial({color:0xff00ff})),health:200+level*50,active:false};boss.mesh.position.set(0,1,0);boss.mesh.visible=false;scene.add(boss.mesh);}
+
+// Camera
+camera.position.set(0,15,20);
+camera.lookAt(player.position);
+
+// Controls
+let keys = {};
+document.addEventListener('keydown',e=>keys[e.key]=true);
+document.addEventListener('keyup',e=>keys[e.key]=false);
+
+// Animate
+function animate(){
+  requestAnimationFrame(animate);
+
+  if(keys["ArrowUp"]) player.position.z -= 0.2;
+  if(keys["ArrowDown"]) player.position.z += 0.2;
+  if(keys["ArrowLeft"]) player.position.x -= 0.2;
+  if(keys["ArrowRight"]) player.position.x += 0.2;
+
+  // Coins
+  coinsArray.forEach((c,i)=>{if(player.position.distanceTo(c.position)<1){scene.remove(c); coinsArray.splice(i,1); updateCoins(5);}});
+
+  // Attack enemies
+  if(keys[" "]){enemies.forEach((en,i)=>{if(player.position.distanceTo(en.mesh.position)<2){en.health-=2;if(en.health<=0){scene.remove(en.mesh); enemies.splice(i,1);updateCoins(10);}}});if(boss.active && player.position.distanceTo(boss.mesh.position)<3){boss.health-=2;if(boss.health<=0){boss.mesh.visible=false;updateCoins(100);nextLevel();alert("🎉 Boss defeated!");}}}
+  if(keys["f"] || keys["F"]){enemies.forEach((en,i)=>{if(player.position.distanceTo(en.mesh.position)<5){en.health-=1;if(en.health<=0){scene.remove(en.mesh); enemies.splice(i,1);updateCoins(10);}}});}
+
+  // Activate boss if enemies cleared
+  if(enemies.length===0 && !boss.active){boss.active=true; boss.mesh.visible=true; alert("⚠️ Boss incoming!");}
+
+  // Enemy movement
+  enemies.forEach(en=>{let dir=new THREE.Vector3().subVectors(player.position,en.mesh.position).normalize().multiplyScalar(en.type==="fast"?0.1:0.05);en.mesh.position.add(dir);});
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// LEVELS
+function nextLevel(){
+  level++; player.position.set(0,0.5,0);
+  spawnCoins(15+level*5);
+  spawnEnemies(5+level*2);
+  spawnBoss();
+  alert("🚀 Level "+level+" started!");
+}
+
+// INIT GAME
+nextLevel();
+
+// ---------------- SNAKE ----------------
+let cs=document.getElementById("snake"),xs=cs.getContext("2d"),snake=[{x:10,y:10}],food={x:5,y:5},dx=1,dy=0;
+document.addEventListener("keydown",e=>{if(e.key==="w"){dx=0;dy=-1;}if(e.key==="s"){dx=0;dy=1;}if(e.key==="a"){dx=-1;dy=0;}if(e.key==="d"){dx=1;dy=0;}});
+setInterval(()=>{xs.clearRect(0,0,300,300);xs.fillStyle="lime";snake.forEach(s=>xs.fillRect(s.x*10,s.y*10,10,10));xs.fillStyle="red";xs.fillRect(food.x*10,food.y*10,10,10);let head={x:snake[0].x+dx,y:snake[0].y+dy};snake.unshift(head);if(head.x===food.x&&head.y===food.y){updateCoins(2);food={x:Math.random()*30|0,y:Math.random()*30|0};}else snake.pop();},100);
+
+// ---------------- RUNNER ----------------
+let cr=document.getElementById("runner"),xr=cr.getContext("2d"),ry=250,ox=300;
+document.addEventListener("keydown",e=>{if(e.key===" ")ry=200,setTimeout(()=>ry=250,300);});
+setInterval(()=>{xr.clearRect(0,0,300,300);xr.fillStyle="lime";xr.fillRect(50,ry,20,20);xr.fillStyle="red";xr.fillRect(ox,250,20,20);ox-=5;if(ox<0){ox=300;updateCoins(2);}},50);
+
+</script>
+</body>
+</html>
